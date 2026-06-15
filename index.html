@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataLab — Datamallintaja</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0f1117;
+    --bg3: #151820;
+    --bg4: #1c2030;
+    --border: #252a3a;
+    --border2: #303550;
+    --neon: #00e5ff;
+    --neon2: #7c3aed;
+    --neon3: #10b981;
+    --neon4: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --text2: #8892a4;
+    --text3: #4a5568;
+    --node-h: 44px;
+    --glass: rgba(255,255,255,0.03);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100%; height:100%; overflow:hidden; font-family:'JetBrains Mono',monospace; background:var(--bg); color:var(--text); }
+
+  /* ── HEADER ── */
+  #header {
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    height:52px; background:var(--bg2);
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; padding:0 16px; gap:16px;
+  }
+  #header .logo { font-family:'Syne',sans-serif; font-weight:800; font-size:18px; letter-spacing:-0.5px; color:var(--neon); user-select:none; }
+  #header .logo span { color:var(--text2); }
+  .tab-bar { display:flex; gap:2px; margin-left:16px; }
+  .tab-btn {
+    padding:6px 16px; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:1px;
+    background:transparent; border:1px solid transparent; color:var(--text3); cursor:pointer; text-transform:uppercase;
+    transition:all .15s; border-radius:4px;
+  }
+  .tab-btn:hover { color:var(--text2); border-color:var(--border); }
+  .tab-btn.active { color:var(--neon); border-color:var(--neon); background:rgba(0,229,255,0.05); }
+  .spacer { flex:1; }
+  #header .actions { display:flex; gap:8px; align-items:center; }
+  .btn {
+    padding:6px 14px; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:0.8px;
+    background:var(--bg3); border:1px solid var(--border2); color:var(--text2); cursor:pointer;
+    text-transform:uppercase; transition:all .15s; border-radius:4px;
+  }
+  .btn:hover { color:var(--text); border-color:var(--neon); color:var(--neon); }
+  .btn.primary { background:rgba(0,229,255,0.1); border-color:var(--neon); color:var(--neon); }
+  .btn.primary:hover { background:rgba(0,229,255,0.2); }
+  .btn.success { background:rgba(16,185,129,0.1); border-color:var(--neon3); color:var(--neon3); }
+  .btn.success:hover { background:rgba(16,185,129,0.2); }
+
+  /* ── PANELS ── */
+  .panel { position:fixed; top:52px; left:0; right:0; bottom:0; display:none; }
+  .panel.active { display:flex; }
+
+  /* ── IMPORT PANEL ── */
+  #panel-import { flex-direction:column; align-items:center; justify-content:flex-start; padding:40px 24px; overflow-y:auto; background:var(--bg); }
+  .import-title { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; color:var(--text); margin-bottom:8px; }
+  .import-sub { color:var(--text3); font-size:12px; margin-bottom:40px; }
+  .drop-zone {
+    width:100%; max-width:640px; border:2px dashed var(--border2); border-radius:12px;
+    padding:48px 32px; text-align:center; cursor:pointer; transition:all .2s; background:var(--bg2);
+    margin-bottom:32px;
+  }
+  .drop-zone:hover, .drop-zone.over { border-color:var(--neon); background:rgba(0,229,255,0.03); }
+  .drop-icon { font-size:40px; margin-bottom:12px; }
+  .drop-text { font-size:13px; color:var(--text2); line-height:1.6; }
+  .drop-text strong { color:var(--neon); }
+  #file-input { display:none; }
+  .tables-list { width:100%; max-width:900px; display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+  .table-card {
+    background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:14px 16px;
+    display:flex; flex-direction:column; gap:8px; transition:border-color .15s;
+  }
+  .table-card:hover { border-color:var(--border2); }
+  .table-card-header { display:flex; align-items:center; justify-content:space-between; }
+  .table-name { font-size:13px; font-weight:600; color:var(--neon); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .table-meta { font-size:10px; color:var(--text3); letter-spacing:0.5px; }
+  .col-chips { display:flex; flex-wrap:wrap; gap:4px; }
+  .col-chip { background:var(--bg3); border:1px solid var(--border); border-radius:3px; padding:2px 7px; font-size:10px; color:var(--text2); }
+  .col-chip.key { border-color:var(--neon2); color:var(--neon2); background:rgba(124,58,237,0.1); }
+  .remove-btn { background:none; border:none; color:var(--text3); cursor:pointer; font-size:14px; line-height:1; padding:2px 4px; border-radius:3px; transition:color .15s; }
+  .remove-btn:hover { color:var(--danger); }
+
+  /* ── GRAPH PANEL ── */
+  #panel-graph { background:var(--bg); }
+  #graph-canvas-wrap { flex:1; position:relative; overflow:hidden; cursor:grab; touch-action:none; }
+  #graph-canvas-wrap:active { cursor:grabbing; }
+  #svg-layer { position:absolute; top:0; left:0; pointer-events:none; }
+  #nodes-layer { position:absolute; top:0; left:0; }
+  #graph-sidebar {
+    width:240px; background:var(--bg2); border-left:1px solid var(--border);
+    display:flex; flex-direction:column; padding:16px; gap:12px; overflow-y:auto;
+  }
+  .sidebar-title { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; color:var(--text2); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
+  .join-info { font-size:10px; color:var(--text3); line-height:1.6; }
+  .join-list { display:flex; flex-direction:column; gap:8px; }
+  .join-card { background:var(--bg3); border:1px solid var(--border); border-radius:6px; padding:10px 12px; font-size:11px; }
+  .join-card .jname { color:var(--neon4); font-weight:600; margin-bottom:4px; }
+  .join-card .jdetail { color:var(--text2); }
+  .join-card .remove-btn { float:right; margin-top:-2px; }
+
+  /* Node */
+  .data-node {
+    position:absolute; width:200px; background:var(--bg2); border:1px solid var(--border2);
+    border-radius:8px; box-shadow:0 4px 24px rgba(0,0,0,0.4);
+    user-select:none; cursor:move; transition:border-color .15s, box-shadow .15s;
+    touch-action:none;
+  }
+  .data-node:hover, .data-node.selected { border-color:var(--neon); box-shadow:0 4px 24px rgba(0,229,255,0.12); }
+  .node-header {
+    padding:10px 12px 8px; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; gap:8px; border-radius:8px 8px 0 0;
+  }
+  .node-color { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .node-title { font-size:12px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+  .node-count { font-size:10px; color:var(--text3); }
+  .node-col { display:flex; align-items:center; justify-content:space-between; padding:5px 12px; cursor:default; }
+  .node-col:hover { background:rgba(255,255,255,0.03); }
+  .node-col-name { font-size:11px; color:var(--text2); }
+  .node-col-type { font-size:9px; color:var(--text3); letter-spacing:0.5px; }
+  .port {
+    width:10px; height:10px; border-radius:50%; border:2px solid var(--border2); background:var(--bg);
+    cursor:crosshair; transition:all .15s; flex-shrink:0; touch-action:none;
+  }
+  .port:hover, .port.active { border-color:var(--neon); background:var(--neon); box-shadow:0 0 6px var(--neon); }
+  .port.right { margin-left:6px; }
+  .port.left { margin-right:6px; }
+
+  /* ── PIVOT PANEL ── */
+  #panel-pivot { flex-direction:column; background:var(--bg); }
+  #pivot-toolbar {
+    height:52px; background:var(--bg2); border-bottom:1px solid var(--border);
+    display:flex; align-items:center; padding:0 16px; gap:12px; flex-wrap:nowrap; overflow-x:auto;
+  }
+  .pivot-label { font-size:10px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
+  .pivot-select {
+    background:var(--bg3); border:1px solid var(--border2); color:var(--text); font-family:'JetBrains Mono',monospace;
+    font-size:11px; padding:5px 8px; border-radius:4px; cursor:pointer; min-width:110px;
+  }
+  .pivot-select:focus { outline:none; border-color:var(--neon); }
+  #pivot-area { flex:1; overflow:auto; padding:24px; }
+  .pivot-wrap { min-width:max-content; }
+  .pivot-table { border-collapse:collapse; font-size:11px; }
+  .pivot-table th, .pivot-table td { border:1px solid var(--border); padding:0; }
+  .pivot-table th {
+    background:var(--bg3); color:var(--text2); font-weight:600; letter-spacing:0.5px;
+    padding:8px 14px; text-align:left; white-space:nowrap; position:sticky; top:0; z-index:2;
+  }
+  .pivot-table th.row-header { background:var(--bg3); position:sticky; left:0; z-index:3; }
+  .pivot-table td { background:var(--bg2); color:var(--text); white-space:nowrap; }
+  .pivot-table td.row-label { background:var(--bg3); color:var(--text2); padding:6px 14px; font-weight:600; position:sticky; left:0; z-index:1; }
+  .pivot-cell { display:block; padding:6px 14px; cursor:pointer; transition:background .1s; min-width:80px; }
+  .pivot-cell:hover { background:rgba(0,229,255,0.08); }
+  .pivot-cell.editing { padding:0; }
+  .pivot-cell input {
+    width:100%; padding:6px 14px; background:rgba(0,229,255,0.08); border:none; outline:2px solid var(--neon);
+    color:var(--neon); font-family:'JetBrains Mono',monospace; font-size:11px; text-align:right;
+  }
+  .pivot-table tr:hover td { background:rgba(255,255,255,0.015); }
+  .pivot-table tr:hover td.row-label { background:var(--bg3); }
+  .pivot-total { background:var(--bg4) !important; color:var(--neon4) !important; font-weight:700 !important; }
+  .pivot-grand { background:rgba(0,229,255,0.05) !important; color:var(--neon) !important; font-weight:700 !important; }
+  .empty-msg { color:var(--text3); font-size:13px; padding:60px; text-align:center; }
+
+  /* ── TOAST ── */
+  #toast {
+    position:fixed; bottom:24px; right:24px; background:var(--bg3); border:1px solid var(--neon3);
+    color:var(--neon3); font-size:12px; padding:10px 18px; border-radius:6px; z-index:999;
+    opacity:0; transform:translateY(10px); transition:all .3s; pointer-events:none;
+  }
+  #toast.show { opacity:1; transform:translateY(0); }
+
+  /* ── MODAL ── */
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; display:flex; align-items:center; justify-content:center; }
+  .modal-box { background:var(--bg2); border:1px solid var(--border2); border-radius:10px; padding:28px 32px; min-width:380px; max-width:500px; }
+  .modal-title { font-family:'Syne',sans-serif; font-size:18px; font-weight:700; color:var(--neon); margin-bottom:16px; }
+  .modal-row { display:flex; gap:10px; align-items:center; margin-bottom:12px; font-size:12px; }
+  .modal-row label { color:var(--text2); width:80px; flex-shrink:0; }
+  .modal-row select { flex:1; background:var(--bg3); border:1px solid var(--border2); color:var(--text); font-family:'JetBrains Mono',monospace; font-size:11px; padding:6px 8px; border-radius:4px; }
+  .modal-row select:focus { outline:none; border-color:var(--neon); }
+  .modal-btns { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg2); }
+  ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+  ::-webkit-scrollbar-thumb:hover { background:var(--neon2); }
+
+  .no-tables-msg { color:var(--text3); font-size:12px; padding:24px; text-align:center; }
+
+  /* grid bg */
+  #graph-canvas-wrap::before {
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
+    background-size: 28px 28px; opacity:0.5;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="logo">Data<span>Lab</span></div>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('import')">① Tuo CSV</button>
+    <button class="tab-btn" onclick="switchTab('graph')">② Datamalli</button>
+    <button class="tab-btn" onclick="switchTab('pivot')">③ Pivot</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="actions">
+    <button class="btn" onclick="clearAll()">🗑 Tyhjennä</button>
+    <button class="btn success" onclick="exportAll()">⬇ Vie CSV:t</button>
+  </div>
+</div>
+
+<!-- IMPORT PANEL -->
+<div id="panel-import" class="panel active">
+  <div class="import-title">Tuo taulukot</div>
+  <div class="import-sub">Lataa CSV-tiedostoja — data tallennetaan selaimen välimuistiin</div>
+  <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()" ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">
+    <div class="drop-icon">📂</div>
+    <div class="drop-text">Raahaa CSV-tiedostot tähän tai <strong>klikkaa valitaksesi</strong><br>Useampi tiedosto kerralla sallittu · Erottimet: , ; tab</div>
+  </div>
+  <input type="file" id="file-input" accept=".csv,.tsv,.txt" multiple onchange="handleFiles(this.files)">
+  <input type="file" id="append-file-input" accept=".csv,.tsv,.txt" onchange="handleAppendFile(this.files)" style="display:none">
+  <div class="tables-list" id="tables-list"></div>
+</div>
+
+<!-- GRAPH PANEL -->
+<div id="panel-graph" class="panel">
+  <div id="graph-canvas-wrap"
+    onpointerdown="gcPointerDown(event)" onpointermove="gcPointerMove(event)" onpointerup="gcPointerUp(event)"
+    onwheel="gcWheel(event)">
+    <svg id="svg-layer"></svg>
+    <div id="nodes-layer"></div>
+  </div>
+  <div id="graph-sidebar">
+    <div class="sidebar-title">Etsi tauluja</div>
+    <input type="text" id="node-filter" placeholder="Hae taulua..." oninput="renderGraph()" class="pivot-select" style="width:100%; margin-bottom:12px; font-size:11px;">
+
+    <div class="sidebar-title">Liitokset</div>
+    <div class="join-info">Vedä sarake yhdestä taulusta toiseen luodaksesi JOIN-liitoksen. Klikkaa liitostyyppiä muokataksesi sitä.</div>
+    <div style="height:1px;background:var(--border);margin:4px 0"></div>
+    <div class="join-list" id="join-list"><div class="no-tables-msg" style="padding:8px 0;text-align:left">Ei liitoksia vielä</div></div>
+    <div style="flex:1"></div>
+    <button class="btn primary" style="width:100%" onclick="autoLayout()">◈ Järjestä automaattisesti</button>
+  </div>
+</div>
+
+<!-- PIVOT PANEL -->
+<div id="panel-pivot" class="panel">
+  <div id="pivot-toolbar">
+    <span class="pivot-label">Taulu:</span>
+    <select class="pivot-select" id="pv-table" onchange="buildPivot()"></select>
+    <span class="pivot-label">Rivi:</span>
+    <select class="pivot-select" id="pv-row" onchange="buildPivot()"></select>
+    <span class="pivot-label">Sarake:</span>
+    <select class="pivot-select" id="pv-col" onchange="buildPivot()"></select>
+    <span class="pivot-label">Arvo:</span>
+    <select class="pivot-select" id="pv-val" onchange="buildPivot()"></select>
+    <span class="pivot-label">Koostaminen:</span>
+    <select class="pivot-select" id="pv-agg" onchange="buildPivot()">
+      <option value="sum">Summa</option>
+      <option value="count">Lukumäärä</option>
+      <option value="avg">Keskiarvo</option>
+      <option value="min">Min</option>
+      <option value="max">Max</option>
+    </select>
+  </div>
+  <div id="pivot-area"><div class="empty-msg">Tuo ensin CSV-tiedostoja ja valitse taulu</div></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- MODAL (join) -->
+<div class="modal-bg" id="modal-bg" style="display:none">
+  <div class="modal-box">
+    <div class="modal-title">Luo liitos</div>
+    <div class="modal-row"><label>Taulu A</label><select id="mj-ta"></select></div>
+    <div class="modal-row"><label>Sarake A</label><select id="mj-ca"></select></div>
+    <div class="modal-row"><label>Taulu B</label><select id="mj-tb"></select></div>
+    <div class="modal-row"><label>Sarake B</label><select id="mj-cb"></select></div>
+    <div class="modal-row"><label>Join-tyyppi</label><select id="mj-type">
+      <option value="INNER JOIN">INNER JOIN</option>
+      <option value="LEFT JOIN">LEFT JOIN</option>
+      <option value="RIGHT JOIN">RIGHT JOIN</option>
+      <option value="FULL JOIN">FULL JOIN</option>
+    </select></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal()">Peruuta</button>
+      <button class="btn primary" onclick="confirmJoin()">Luo liitos</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const STORE_KEY = 'datalab_v2';
+let state = { tables: {}, joins: [], nodePos: {} };
+
+const NODE_COLORS = ['#00e5ff','#7c3aed','#10b981','#f59e0b','#ef4444','#ec4899','#3b82f6','#84cc16'];
+
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORE_KEY);
+    if (s) state = JSON.parse(s);
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  const idx = {import:0,graph:1,pivot:2}[tab];
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  if (tab === 'graph') { renderGraph(); }
+  if (tab === 'pivot') { refreshPivotSelects(); buildPivot(); }
+  if (tab === 'import') { renderTableCards(); }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CSV IMPORT & APPEND
+// ═══════════════════════════════════════════════════════════
+function onDragOver(e) { e.preventDefault(); document.getElementById('drop-zone').classList.add('over'); }
+function onDragLeave(e) { document.getElementById('drop-zone').classList.remove('over'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('over');
+  handleFiles(e.dataTransfer.files);
+}
+function handleFiles(files) {
+  [...files].forEach(f => {
+    const reader = new FileReader();
+    reader.onload = e => importCSV(f.name.replace(/\.[^.]+$/,''), e.target.result);
+    reader.readAsText(f);
+  });
+}
+function detectSep(txt) {
+  const line = txt.split('\n')[0];
+  if (line.includes('\t')) return '\t';
+  if (line.split(';').length > line.split(',').length) return ';';
+  return ',';
+}
+function importCSV(name, txt) {
+  const sep = detectSep(txt);
+  const lines = txt.trim().split(/\r?\n/);
+  if (lines.length < 2) { toast('Tiedosto tyhjä: '+name, true); return; }
+  const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g,''));
+  const rows = lines.slice(1).map(l => {
+    const vals = l.split(sep).map(v => v.trim().replace(/^"|"$/g,''));
+    const obj = {};
+    headers.forEach((h,i) => obj[h] = vals[i] ?? '');
+    return obj;
+  });
+  // unique name
+  let uname = name, c = 1;
+  while (state.tables[uname]) uname = name + '_' + (c++);
+  state.tables[uname] = { name:uname, headers, rows };
+  if (!state.nodePos[uname]) {
+    const keys = Object.keys(state.tables);
+    const col = (keys.length-1) % 3, row2 = Math.floor((keys.length-1)/3);
+    state.nodePos[uname] = { x: 40 + col*240, y: 40 + row2*300 };
+  }
+  saveState();
+  renderTableCards();
+  toast('Tuotu: '+uname+' ('+rows.length+' riviä)');
+}
+
+let appendingTarget = null;
+function triggerAppend(tableName) {
+  appendingTarget = tableName;
+  document.getElementById('append-file-input').click();
+}
+
+function handleAppendFile(files) {
+  if (!files.length || !appendingTarget) return;
+  const f = files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    const txt = e.target.result;
+    const sep = detectSep(txt);
+    const lines = txt.trim().split(/\r?\n/);
+    if (lines.length < 2) { toast('Tiedosto tyhjä', true); return; }
+    const targetTable = state.tables[appendingTarget];
+    if (!targetTable) return;
+
+    const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g,''));
+    const rows = lines.slice(1).map(l => {
+      const vals = l.split(sep).map(v => v.trim().replace(/^"|"$/g,''));
+      const obj = {};
+      headers.forEach((h,i) => obj[h] = vals[i] ?? '');
+      return obj;
+    });
+
+    let addedCount = 0;
+    rows.forEach(r => {
+      const newRow = {};
+      targetTable.headers.forEach(h => {
+        const matchingKey = Object.keys(r).find(k => k.toLowerCase() === h.toLowerCase());
+        newRow[h] = matchingKey ? r[matchingKey] : '';
+      });
+      targetTable.rows.push(newRow);
+      addedCount++;
+    });
+
+    saveState();
+    renderTableCards();
+    toast(`Lisätty ${addedCount} riviä tauluun ${appendingTarget}`);
+    appendingTarget = null;
+  };
+  reader.readAsText(f);
+  document.getElementById('append-file-input').value = '';
+}
+
+function renderTableCards() {
+  const el = document.getElementById('tables-list');
+  const names = Object.keys(state.tables);
+  if (!names.length) { el.innerHTML = ''; return; }
+  el.innerHTML = names.map(n => {
+    const t = state.tables[n];
+    const chips = t.headers.slice(0,8).map(h => `<span class="col-chip">${h}</span>`).join('');
+    const more = t.headers.length > 8 ? `<span class="col-chip">+${t.headers.length-8}</span>` : '';
+    return `<div class="table-card">
+      <div class="table-card-header">
+        <span class="table-name" title="${n}">${n}</span>
+        <button class="remove-btn" onclick="removeTable('${n}')" title="Poista">✕</button>
+      </div>
+      <div class="table-meta">${t.rows.length} riviä · ${t.headers.length} saraketta</div>
+      <div class="col-chips" style="margin-bottom:8px;">${chips}${more}</div>
+      <button class="btn success" style="padding:4px 10px; font-size:10px; width:100%; align-self:center;" onclick="triggerAppend('${n}')">➕ Lisää rivejä (CSV)</button>
+    </div>`;
+  }).join('');
+}
+
+function removeTable(name) {
+  delete state.tables[name];
+  delete state.nodePos[name];
+  state.joins = state.joins.filter(j => j.ta !== name && j.tb !== name);
+  saveState();
+  renderTableCards();
+  renderGraph();
+  toast('Poistettu: '+name);
+}
+
+// ═══════════════════════════════════════════════════════════
+// GRAPH & POINTER EVENTS (TOUCH SUPPORT)
+// ═══════════════════════════════════════════════════════════
+let gTransform = { x:0, y:0, scale:1 };
+let gDrag = null; // { nodeId, startX, startY, origX, origY }
+let gPan = null;  // { startX, startY, origX, origY }
+let gPortDrag = null; // { nodeId, col, x, y }
+let gSelectedNode = null;
+
+function gcPointerDown(e) {
+  const port = e.target.closest('.port');
+  const node = e.target.closest('.data-node');
+  const nodeHeader = e.target.closest('.node-header');
+  
+  if (port) {
+    const nodeEl = port.closest('.data-node');
+    const col = port.dataset.col;
+    const nodeId = nodeEl.dataset.id;
+    const r = port.getBoundingClientRect();
+    gPortDrag = { nodeId, col, x: r.left+r.width/2, y: r.top+r.height/2 };
+    try { e.target.setPointerCapture(e.pointerId); } catch(err) {}
+    e.stopPropagation(); return;
+  }
+  if (nodeHeader) {
+    const nodeEl = e.target.closest('.data-node');
+    const id = nodeEl.dataset.id;
+    const pos = state.nodePos[id];
+    gDrag = { nodeId:id, startX:e.clientX, startY:e.clientY, origX:pos.x, origY:pos.y };
+    if (gSelectedNode !== id) { gSelectedNode = id; renderNodes(); }
+    e.stopPropagation(); return;
+  }
+  if (!node) {
+    gPan = { startX:e.clientX, startY:e.clientY, origX:gTransform.x, origY:gTransform.y };
+    gSelectedNode = null; renderNodes();
+  }
+}
+
+function gcPointerMove(e) {
+  if (gDrag) {
+    const dx = (e.clientX - gDrag.startX) / gTransform.scale;
+    const dy = (e.clientY - gDrag.startY) / gTransform.scale;
+    state.nodePos[gDrag.nodeId] = { x: gDrag.origX+dx, y: gDrag.origY+dy };
+    const el = document.querySelector(`.data-node[data-id="${gDrag.nodeId}"]`);
+    if (el) { el.style.left = state.nodePos[gDrag.nodeId].x+'px'; el.style.top = state.nodePos[gDrag.nodeId].y+'px'; }
+    drawEdges();
+  }
+  if (gPan) {
+    gTransform.x = gPan.origX + (e.clientX - gPan.startX);
+    gTransform.y = gPan.origY + (e.clientY - gPan.startY);
+    applyTransform();
+  }
+  if (gPortDrag) {
+    const svg = document.getElementById('svg-layer');
+    let tmp = document.getElementById('tmp-edge');
+    if (!tmp) {
+      tmp = document.createElementNS('http://www.w3.org/2000/svg','path');
+      tmp.id='tmp-edge'; tmp.setAttribute('fill','none');
+      tmp.setAttribute('stroke','#00e5ff'); tmp.setAttribute('stroke-width','2');
+      tmp.setAttribute('stroke-dasharray','6 4'); tmp.setAttribute('opacity','0.7');
+      svg.appendChild(tmp);
+    }
+    const wrap = document.getElementById('graph-canvas-wrap');
+    const wr = wrap.getBoundingClientRect();
+    const x1 = gPortDrag.x - wr.left, y1 = gPortDrag.y - wr.top;
+    const x2 = e.clientX - wr.left, y2 = e.clientY - wr.top;
+    tmp.setAttribute('d', bezierPath(x1,y1,x2,y2));
+  }
+}
+
+function gcPointerUp(e) {
+  if (gDrag) { saveState(); gDrag = null; }
+  if (gPan) { gPan = null; }
+  if (gPortDrag) {
+    const tmp = document.getElementById('tmp-edge');
+    if (tmp) tmp.remove();
+    
+    try { e.target.releasePointerCapture(e.pointerId); } catch(err) {}
+
+    const targetElement = document.elementFromPoint(e.clientX, e.clientY);
+    const port = targetElement?.closest('.port');
+    if (port) {
+      const nodeEl = port.closest('.data-node');
+      const tid = nodeEl.dataset.id;
+      const tcol = port.dataset.col;
+      if (tid !== gPortDrag.nodeId) {
+        editingJoinIdx = null;
+        openModal(gPortDrag.nodeId, gPortDrag.col, tid, tcol);
+      }
+    }
+    gPortDrag = null;
+  }
+}
+
+function gcWheel(e) {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 0.9;
+  const wrap = document.getElementById('graph-canvas-wrap');
+  const r = wrap.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  gTransform.x = mx - factor*(mx - gTransform.x);
+  gTransform.y = my - factor*(my - gTransform.y);
+  gTransform.scale = Math.max(0.2, Math.min(3, gTransform.scale * factor));
+  applyTransform();
+}
+
+function applyTransform() {
+  const nl = document.getElementById('nodes-layer');
+  const svg = document.getElementById('svg-layer');
+  const t = `translate(${gTransform.x}px,${gTransform.y}px) scale(${gTransform.scale})`;
+  nl.style.transform = t;
+  svg.style.transform = t;
+  svg.style.transformOrigin = '0 0';
+}
+
+function renderGraph() {
+  renderNodes();
+  drawEdges();
+  renderJoinList();
+}
+
+function renderNodes() {
+  const layer = document.getElementById('nodes-layer');
+  layer.innerHTML = '';
+  
+  const filterVal = document.getElementById('node-filter')?.value.toLowerCase() || '';
+
+  Object.values(state.tables).forEach((t, idx) => {
+    // Hakukentän suodatus
+    if (filterVal && !t.name.toLowerCase().includes(filterVal)) return;
+
+    const color = NODE_COLORS[idx % NODE_COLORS.length];
+    const pos = state.nodePos[t.name] || {x:40+idx*220, y:40};
+    const el = document.createElement('div');
+    el.className = 'data-node' + (gSelectedNode===t.name ? ' selected' : '');
+    el.dataset.id = t.name;
+    el.style.left = pos.x+'px';
+    el.style.top = pos.y+'px';
+
+    const colsHTML = t.headers.map(h => {
+      const isJoined = state.joins.some(j =>
+        (j.ta===t.name&&j.ca===h)||(j.tb===t.name&&j.cb===h));
+      return `<div class="node-col">
+        <div class="port left" data-col="${h}" title="Vedä liitokseksi: ${h}"></div>
+        <span class="node-col-name"> ${h}</span>
+        <span class="node-col-type">${inferType(t.rows,h)}</span>
+        <div class="port right" data-col="${h}" title="Vedä liitokseksi: ${h}"></div>
+      </div>`;
+    }).join('');
+
+    el.innerHTML = `<div class="node-header">
+      <div class="node-color" style="background:${color}"></div>
+      <div class="node-title">${t.name}</div>
+      <div class="node-count">${t.rows.length}r</div>
+    </div>${colsHTML}`;
+    layer.appendChild(el);
+  });
+  drawEdges();
+}
+
+function inferType(rows, col) {
+  const vals = rows.slice(0,10).map(r=>r[col]).filter(v=>v!=='');
+  if (!vals.length) return 'str';
+  if (vals.every(v => !isNaN(v) && v!=='')) return 'num';
+  if (vals.every(v => !isNaN(Date.parse(v)))) return 'date';
+  return 'str';
+}
+
+function getPortCenter(nodeId, col, side) {
+  const nodeEl = document.querySelector(`.data-node[data-id="${nodeId}"]`);
+  if (!nodeEl) return null;
+  const ports = nodeEl.querySelectorAll(`.port.${side}[data-col="${col}"]`);
+  if (!ports.length) return null;
+  const port = ports[0];
+  const nr = document.getElementById('nodes-layer').getBoundingClientRect();
+  const pr = port.getBoundingClientRect();
+  const x = (pr.left + pr.width/2 - nr.left) / gTransform.scale;
+  const y = (pr.top + pr.height/2 - nr.top) / gTransform.scale;
+  return {x, y};
+}
+
+function bezierPath(x1,y1,x2,y2) {
+  const cx = (x1+x2)/2;
+  return `M ${x1} ${y1} C ${cx} ${y1} ${cx} ${y2} ${x2} ${y2}`;
+}
+
+function drawEdges() {
+  const svg = document.getElementById('svg-layer');
+  const tmp = document.getElementById('tmp-edge');
+  svg.innerHTML = '';
+  if (tmp) svg.appendChild(tmp);
+
+  const filterVal = document.getElementById('node-filter')?.value.toLowerCase() || '';
+
+  state.joins.forEach((j, idx) => {
+    // Piilotetaan liitosviiva, jos jompikumpi taulu on suodatettu pois
+    if (filterVal) {
+      if (!j.ta.toLowerCase().includes(filterVal) || !j.tb.toLowerCase().includes(filterVal)) return;
+    }
+
+    const a = getPortCenter(j.ta, j.ca, 'right');
+    const b = getPortCenter(j.tb, j.cb, 'left');
+    if (!a || !b) return;
+    const color = NODE_COLORS[idx % NODE_COLORS.length];
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', bezierPath(a.x, a.y, b.x, b.y));
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width','2');
+    path.setAttribute('opacity','0.8');
+    svg.appendChild(path);
+
+    // label
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x', mx); text.setAttribute('y', my-6);
+    text.setAttribute('text-anchor','middle'); text.setAttribute('font-size','9');
+    text.setAttribute('fill', color); text.setAttribute('font-family','JetBrains Mono,monospace');
+    
+    const joinTypeAbbr = (j.type || 'INNER JOIN').split(' ')[0];
+    text.textContent = `[${joinTypeAbbr}] ${j.ca}=${j.cb}`;
+    svg.appendChild(text);
+  });
+}
+
+function autoLayout() {
+  const names = Object.keys(state.tables);
+  const cols = Math.ceil(Math.sqrt(names.length));
+  names.forEach((n,i) => {
+    state.nodePos[n] = { x: 40 + (i%cols)*240, y: 40 + Math.floor(i/cols)*320 };
+  });
+  saveState(); renderGraph();
+}
+
+function renderJoinList() {
+  const el = document.getElementById('join-list');
+  if (!state.joins.length) {
+    el.innerHTML = '<div class="no-tables-msg" style="padding:8px 0;text-align:left">Ei liitoksia vielä</div>';
+    return;
+  }
+  el.innerHTML = state.joins.map((j,i) => `
+    <div class="join-card" style="position:relative;">
+      <div class="jname">${j.ta}.${j.ca} <span style="color:var(--text3)">→</span> ${j.tb}.${j.cb}
+        <button class="remove-btn" onclick="removeJoin(${i})" style="position:absolute; right:10px; top:10px;">✕</button>
+      </div>
+      <div class="jdetail" style="color:var(--neon4); cursor:pointer; font-size:10px; margin-top:4px;" onclick="editJoin(${i})">${j.type || 'INNER JOIN'} ✎</div>
+    </div>`).join('');
+}
+
+function removeJoin(i) {
+  state.joins.splice(i,1);
+  saveState(); renderGraph();
+}
+
+// ═══════════════════════════════════════════════════════════
+// MODAL / JOIN MANAGEMENT
+// ═══════════════════════════════════════════════════════════
+let editingJoinIdx = null;
+
+function editJoin(idx) {
+  editingJoinIdx = idx;
+  const j = state.joins[idx];
+  openModal(j.ta, j.ca, j.tb, j.cb, j.type || 'INNER JOIN');
+}
+
+function openModal(ta, ca, tb, cb, type='INNER JOIN') {
+  const names = Object.keys(state.tables);
+  if (!names.length) return;
+  const fillSel = (id, items, val) => {
+    const s = document.getElementById(id);
+    s.innerHTML = items.map(v=>`<option value="${v}" ${v===val?'selected':''}>${v}</option>`).join('');
+  };
+  fillSel('mj-ta', names, ta||names[0]);
+  fillSel('mj-tb', names, tb||names[Math.min(1,names.length-1)]);
+  const taName = ta||names[0], tbName = tb||names[Math.min(1,names.length-1)];
+  fillSel('mj-ca', state.tables[taName]?.headers||[], ca||'');
+  fillSel('mj-cb', state.tables[tbName]?.headers||[], cb||'');
+  
+  document.getElementById('mj-type').value = type;
+
+  document.getElementById('mj-ta').onchange = () => {
+    fillSel('mj-ca', state.tables[document.getElementById('mj-ta').value]?.headers||[], '');
+  };
+  document.getElementById('mj-tb').onchange = () => {
+    fillSel('mj-cb', state.tables[document.getElementById('mj-tb').value]?.headers||[], '');
+  };
+
+  const titleEl = document.querySelector('.modal-box .modal-title');
+  const btnEl = document.querySelector('.modal-box .btn.primary');
+  if (editingJoinIdx !== null) {
+    titleEl.textContent = 'Muokkaa liitosta';
+    btnEl.textContent = 'Tallenna liitos';
+  } else {
+    titleEl.textContent = 'Luo liitos';
+    btnEl.textContent = 'Luo liitos';
+  }
+
+  document.getElementById('modal-bg').style.display = 'flex';
+}
+
+function closeModal() { 
+  editingJoinIdx = null; 
+  document.getElementById('modal-bg').style.display='none'; 
+}
+
+function confirmJoin() {
+  const ta = document.getElementById('mj-ta').value;
+  const ca = document.getElementById('mj-ca').value;
+  const tb = document.getElementById('mj-tb').value;
+  const cb = document.getElementById('mj-cb').value;
+  const type = document.getElementById('mj-type').value;
+
+  if (!ta||!ca||!tb||!cb||ta===tb) { toast('Tarkista liitoksen tiedot', true); return; }
+
+  if (editingJoinIdx !== null) {
+    state.joins[editingJoinIdx] = {ta,ca,tb,cb,type};
+    toast(`Liitos päivitetty: ${ta}.${ca} → ${tb}.${cb} (${type})`);
+  } else {
+    const dup = state.joins.some(j=>j.ta===ta&&j.ca===ca&&j.tb===tb&&j.cb===cb);
+    if (dup) { toast('Liitos on jo olemassa', true); closeModal(); return; }
+    state.joins.push({ta,ca,tb,cb,type});
+    toast(`Liitos luotu: ${ta}.${ca} → ${tb}.${cb} (${type})`);
+  }
+
+  saveState(); closeModal(); renderGraph();
+}
+
+// ═══════════════════════════════════════════════════════════
+// LIITOSMOOTTORI (JOIN ENGINE)
+// ═══════════════════════════════════════════════════════════
+function executeJoins() {
+  if (!state.joins || state.joins.length === 0) return null;
+  const joinedTables = new Set();
+  state.joins.forEach(j => {
+    joinedTables.add(j.ta);
+    joinedTables.add(j.tb);
+  });
+  if (joinedTables.size === 0) return null;
+  
+  const startTable = state.joins[0].ta;
+  if (!state.tables[startTable]) return null;
+
+  function getPrefixedTable(tname) {
+    const t = state.tables[tname];
+    if (!t) return { headers: [], rows: [] };
+    const headers = t.headers.map(h => `${tname}.${h}`);
+    const rows = t.rows.map(r => {
+      const nr = {};
+      t.headers.forEach(h => {
+        nr[`${tname}.${h}`] = r[h] !== undefined ? r[h] : '';
+      });
+      return nr;
+    });
+    return { headers, rows };
+  }
+
+  let result = getPrefixedTable(startTable);
+  const processedTables = new Set([startTable]);
+  let workQueue = [...state.joins];
+  let madeProgress = true;
+
+  while (workQueue.length > 0 && madeProgress) {
+    madeProgress = false;
+    for (let i = 0; i < workQueue.length; i++) {
+      const j = workQueue[i];
+      const aProcessed = processedTables.has(j.ta);
+      const bProcessed = processedTables.has(j.tb);
+
+      if (aProcessed && bProcessed) {
+        result = performJoin(result, null, `${j.ta}.${j.ca}`, `${j.tb}.${j.cb}`, j.type, true);
+        workQueue.splice(i, 1);
+        madeProgress = true;
+        break;
+      } else if (aProcessed && !bProcessed) {
+        const bData = getPrefixedTable(j.tb);
+        result = performJoin(result, bData, `${j.ta}.${j.ca}`, `${j.tb}.${j.cb}`, j.type, false);
+        processedTables.add(j.tb);
+        workQueue.splice(i, 1);
+        madeProgress = true;
+        break;
+      } else if (!aProcessed && bProcessed) {
+        const aData = getPrefixedTable(j.ta);
+        result = performJoin(result, aData, `${j.tb}.${j.cb}`, `${j.ta}.${j.ca}`, invertJoinType(j.type), false);
+        processedTables.add(j.ta);
+        workQueue.splice(i, 1);
+        madeProgress = true;
+        break;
+      }
+    }
+  }
+  return result;
+}
+
+function invertJoinType(type) {
+  if (type === 'LEFT JOIN') return 'RIGHT JOIN';
+  if (type === 'RIGHT JOIN') return 'LEFT JOIN';
+  return type;
+}
+
+function performJoin(dsA, dsB, colA, colB, type, bothAlreadyInDs) {
+  if (bothAlreadyInDs) {
+    let newRows = [];
+    if (type === 'INNER JOIN') {
+      newRows = dsA.rows.filter(r => String(r[colA] ?? '') === String(r[colB] ?? ''));
+    } else {
+      newRows = dsA.rows;
+    }
+    return { headers: dsA.headers, rows: newRows };
+  }
+
+  const headers = [...dsA.headers, ...dsB.headers];
+  const rows = [];
+  const bMap = new Map();
+
+  dsB.rows.forEach(r => {
+    const val = String(r[colB] ?? '');
+    if (!bMap.has(val)) bMap.set(val, []);
+    bMap.get(val).push(r);
+  });
+
+  const matchedBIndices = new Set();
+
+  dsA.rows.forEach(rA => {
+    const valA = String(rA[colA] ?? '');
+    const matches = bMap.get(valA) || [];
+
+    if (matches.length > 0) {
+      matches.forEach(rB => {
+        const idx = dsB.rows.indexOf(rB);
+        matchedBIndices.add(idx);
+        rows.push({ ...rA, ...rB });
+      });
+    } else {
+      if (type === 'LEFT JOIN' || type === 'FULL JOIN') {
+        const emptyB = {};
+        dsB.headers.forEach(h => emptyB[h] = '');
+        rows.push({ ...rA, ...emptyB });
+      }
+    }
+  });
+
+  if (type === 'RIGHT JOIN' || type === 'FULL JOIN') {
+    dsB.rows.forEach((rB, idx) => {
+      if (!matchedBIndices.has(idx)) {
+        const emptyA = {};
+        dsA.headers.forEach(h => emptyA[h] = '');
+        rows.push({ ...emptyA, ...rB });
+      }
+    });
+  }
+
+  return { headers, rows };
+}
+
+// ═══════════════════════════════════════════════════════════
+// PIVOT & PROPORTIONAL TOTAL DISTRIBUTION
+// ═══════════════════════════════════════════════════════════
+let pivotEdits = {};
+try { pivotEdits = JSON.parse(localStorage.getItem('datalab_pivotedits')||'{}'); } catch(e){}
+function savePivotEdits() { localStorage.setItem('datalab_pivotedits', JSON.stringify(pivotEdits)); }
+
+function refreshPivotSelects() {
+  const names = Object.keys(state.tables);
+  const pvt = document.getElementById('pv-table');
+  const prev = pvt.value;
+  
+  let optionsHTML = '<option value="">-- valitse --</option>';
+  if (state.joins && state.joins.length > 0) {
+    optionsHTML += '<option value="__JOINED__">🔗 [Yhdistetty datamalli]</option>';
+  }
+  optionsHTML += names.map(n=>`<option value="${n}">${n}</option>`).join('');
+  
+  pvt.innerHTML = optionsHTML;
+  
+  if (prev === '__JOINED__' && state.joins && state.joins.length > 0) {
+    pvt.value = '__JOINED__';
+  } else if (names.includes(prev)) {
+    pvt.value = prev;
+  } else {
+    pvt.value = (state.joins && state.joins.length > 0) ? '__JOINED__' : (names[0] || '');
+  }
+  onPivotTableChange();
+}
+
+function onPivotTableChange() {
+  const tableVal = document.getElementById('pv-table').value;
+  let t = null;
+  if (tableVal === '__JOINED__') {
+    t = executeJoins();
+  } else {
+    t = state.tables[tableVal];
+  }
+  
+  const headers = t ? t.headers : [];
+  const fill = (id, vals, preferNum) => {
+    const s = document.getElementById(id);
+    const prev = s.value;
+    s.innerHTML = '<option value="">--</option>' + vals.map(v=>`<option value="${v}">${v}</option>`).join('');
+    if (vals.includes(prev)) s.value = prev;
+    else if (preferNum) {
+      const num = vals.find(v => t && inferType(t.rows,v)==='num');
+      if (num) s.value = num;
+    }
+  };
+  
+  fill('pv-row', headers, false);
+  fill('pv-col', headers, false);
+  fill('pv-val', headers, true);
+  
+  const pvr = document.getElementById('pv-row');
+  const pvc = document.getElementById('pv-col');
+  const pvv = document.getElementById('pv-val');
+  if (headers.length > 0 && !pvr.value) pvr.value = headers[0];
+  if (headers.length > 1 && !pvc.value) pvc.value = headers[1];
+  if (headers.length > 2 && !pvv.value) {
+    const num = headers.find(h => t && inferType(t.rows,h)==='num');
+    pvv.value = num || headers[2];
+  }
+}
+
+document.getElementById('pv-table').onchange = () => { onPivotTableChange(); buildPivot(); };
+
+
+function buildPivot() {
+  const tname = document.getElementById('pv-table').value;
+  const rowF = document.getElementById('pv-row').value;
+  const colF = document.getElementById('pv-col').value;
+  const valF = document.getElementById('pv-val').value;
+  const agg  = document.getElementById('pv-agg').value;
+  const area = document.getElementById('pivot-area');
+
+  if (!tname || !rowF || !valF) {
+    area.innerHTML = '<div class="empty-msg">Valitse taulu, rivi-kenttä ja arvo-kenttä</div>';
+    return;
+  }
+  
+  let t = null;
+  if (tname === '__JOINED__') {
+    t = executeJoins();
+  } else {
+    t = state.tables[tname];
+  }
+  
+  if (!t) { area.innerHTML = '<div class="empty-msg">Taulua ei löydy</div>'; return; }
+
+  const rowVals = [...new Set(t.rows.map(r=>r[rowF]||''))].sort();
+  const colVals = colF ? [...new Set(t.rows.map(r=>r[colF]||''))].sort() : ['Arvo'];
+
+  // Alustetaan tietokartta
+  const map = {};
+  rowVals.forEach(rv => { map[rv] = {}; colVals.forEach(cv => map[rv][cv] = []); });
+  t.rows.forEach(row => {
+    const rv = row[rowF]||'';
+    const cv = colF ? (row[colF]||'') : 'Arvo';
+    const raw = row[valF];
+    const num = parseFloat(raw);
+    if (!isNaN(num) && map[rv]) {
+      map[rv][cv] = map[rv][cv] || [];
+      map[rv][cv].push(num);
+    }
+  });
+
+  // Asetetaan käsin syötetyt korvaukset (edits) tietokarttaan
+  Object.keys(pivotEdits).forEach(k => {
+    const [et,er,ec,ev] = k.split('\x00');
+    if (et===tname && ev===valF && map[er] && map[er][ec] !== undefined) {
+      map[er][ec] = { __override: pivotEdits[k] };
+    }
+  });
+
+  // Korjattu koostefunktio: tarkistetaan käsin syötetty korvausarvo ensin
+  const aggFn = (arr) => {
+    if (!arr) return null;
+    if (arr.__override !== undefined) return arr.__override;
+    if (!arr.length) return null;
+    switch(agg) {
+      case 'sum': return arr.reduce((a,b)=>a+b,0);
+      case 'count': return arr.length;
+      case 'avg': return arr.reduce((a,b)=>a+b,0)/arr.length;
+      case 'min': return Math.min(...arr);
+      case 'max': return Math.max(...arr);
+    }
+  };
+
+  const fmt = v => v === null ? '' : (Number.isInteger(v) ? v : parseFloat(v.toFixed(4)));
+
+  // Korjattu sarakesummien laskenta: huomioidaan korvausarvot oikein
+  const colTotals = {};
+  colVals.forEach(cv => {
+    const nums = rowVals.flatMap(rv => {
+      const a = map[rv][cv];
+      if (!a) return [];
+      if (a.__override !== undefined) return [a.__override];
+      if (!a.length) return [];
+      return a;
+    });
+    colTotals[cv] = nums.length ? nums.reduce((a,b)=>a+b,0) : null;
+  });
+  
+  const grandTotal = Object.values(colTotals).filter(v=>v!==null).reduce((a,b)=>a+b,0);
+
+  let html = '<div class="pivot-wrap"><table class="pivot-table"><thead><tr>';
+  html += `<th class="row-header">${rowF}</th>`;
+  colVals.forEach(cv => html += `<th>${cv}</th>`);
+  html += '<th class="pivot-total">Yhteensä</th></tr></thead><tbody>';
+
+  rowVals.forEach(rv => {
+    html += `<tr><td class="row-label">${rv}</td>`;
+    let rowTotal = 0;
+    colVals.forEach(cv => {
+      const val = aggFn(map[rv][cv]);
+      if (val !== null) rowTotal += val;
+      const editKey = `${tname}\x00${rv}\x00${cv}\x00${valF}`;
+      const userVal = pivotEdits[editKey];
+      const disp = userVal !== undefined ? fmt(userVal) : (val !== null ? fmt(val) : '');
+      html += `<td><span class="pivot-cell" onclick="pivotCellClick(this,'${esc(tname)}','${esc(rv)}','${esc(cv)}','${esc(valF)}')">${disp}</span></td>`;
+    });
+    
+    // Rivisumma tallentuu ja näkyy nyt oikein
+    html += `<td class="pivot-total"><span class="pivot-cell" onclick="pivotTotalClick(this,'row','${esc(tname)}','${esc(rv)}',null,'${esc(valF)}',${rowTotal})">${fmt(rowTotal)||'0'}</span></td>`;
+    html += '</tr>';
+  });
+
+  // Sarakesummat ja loppusumma näkyvät nyt oikein
+  html += '<tr><td class="row-label pivot-grand">Yhteensä</td>';
+  colVals.forEach(cv => {
+    const colVal = colTotals[cv] || 0;
+    html += `<td class="pivot-grand"><span class="pivot-cell" onclick="pivotTotalClick(this,'col','${esc(tname)}',null,'${esc(cv)}','${esc(valF)}',${colVal})">${fmt(colTotals[cv])||'0'}</span></td>`;
+  });
+  const grandEditVal = grandTotal || 0;
+  html += `<td class="pivot-grand"><span class="pivot-cell" onclick="pivotTotalClick(this,'grand','${esc(tname)}',null,null,'${esc(valF)}',${grandEditVal})">${fmt(grandTotal)||'0'}</span></td>`;
+  html += '</tr></tbody></table></div>';
+
+  area.innerHTML = html;
+}
+    
+function esc(s) { return String(s).replace(/'/g,"\\'").replace(/\x00/g,''); }
+
+function pivotCellClick(span, tname, rv, cv, valF) {
+  if (cv === 'Yhteensä' || rv === 'Yhteensä') return;
+  if (document.querySelector('.pivot-cell.editing')) return;
+
+  const editKey = `${tname}\x00${rv}\x00${cv}\x00${valF}`;
+  const cur = span.textContent;
+  span.classList.add('editing');
+  const inp = document.createElement('input');
+  inp.type = 'number'; inp.value = cur;
+  span.innerHTML = '';
+  span.appendChild(inp);
+  inp.focus(); inp.select();
+
+  let committed = false;
+  const commit = (rebuild) => {
+    if (committed) return;
+    committed = true;
+    const v = parseFloat(inp.value);
+    if (!isNaN(v)) {
+      pivotEdits[editKey] = v;
+      savePivotEdits();
+      
+      let t = null;
+      if (tname === '__JOINED__') {
+        t = executeJoins();
+      } else {
+        t = state.tables[tname];
+      }
+      
+      if (t) {
+        const rowF = document.getElementById('pv-row').value;
+        const colF = document.getElementById('pv-col').value;
+        const matchingJoinedRows = t.rows.filter(r => (r[rowF]||'') === rv && (!colF || (r[colF]||'') === cv));
+        
+        matchingJoinedRows.forEach(jr => {
+          if (tname === '__JOINED__') {
+            const dotIdx = valF.indexOf('.');
+            if (dotIdx !== -1) {
+              const srcTable = valF.substring(0, dotIdx);
+              const srcCol = valF.substring(dotIdx + 1);
+              const origTable = state.tables[srcTable];
+              if (origTable) {
+                const match = origTable.rows.find(origR => {
+                  return origTable.headers.every(h => String(origR[h] ?? '') === String(jr[`${srcTable}.${h}`] ?? ''));
+                });
+                if (match) {
+                  match[srcCol] = String(v);
+                }
+              }
+            }
+          } else {
+            const matching = t.rows.filter(r => (r[rowF]||'') === rv && (!colF || (r[colF]||'') === cv));
+            if (matching.length === 1) {
+              matching[0][valF] = String(v);
+            }
+          }
+        });
+        saveState();
+      }
+    }
+    if (rebuild !== false) requestAnimationFrame(() => buildPivot());
+  };
+
+  inp.onblur = () => commit(true);
+  inp.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); inp.blur(); }
+    if (e.key === 'Escape') { committed = true; requestAnimationFrame(() => buildPivot()); }
+  };
+}
+
+// ═══════════════════════════════════════════════════════════
+// SUMMARIVIEN MUOKKAUS & PROPORTIONAALINEN JAKO
+// ═══════════════════════════════════════════════════════════
+function pivotTotalClick(span, type, tname, rv, cv, valF, currentTotal) {
+  if (document.querySelector('.pivot-cell.editing')) return;
+
+  span.classList.add('editing');
+  const inp = document.createElement('input');
+  inp.type = 'number'; inp.value = currentTotal || 0;
+  span.innerHTML = '';
+  span.appendChild(inp);
+  inp.focus(); inp.select();
+
+  let committed = false;
+  const commit = (rebuild) => {
+    if (committed) return;
+    committed = true;
+    const targetTotal = parseFloat(inp.value);
+    if (!isNaN(targetTotal)) {
+      distributeTotal(type, tname, rv, cv, valF, targetTotal);
+    }
+    if (rebuild !== false) requestAnimationFrame(() => buildPivot());
+  };
+
+  inp.onblur = () => commit(true);
+  inp.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); inp.blur(); }
+    if (e.key === 'Escape') { committed = true; requestAnimationFrame(() => buildPivot()); }
+  };
+}
+
+function distributeTotal(type, tname, targetRv, targetCv, valF, targetTotal) {
+  let t = null;
+  if (tname === '__JOINED__') {
+    t = executeJoins();
+  } else {
+    t = state.tables[tname];
+  }
+  if (!t) return;
+  const rowF = document.getElementById('pv-row').value;
+  const colF = document.getElementById('pv-col').value;
+  const agg  = document.getElementById('pv-agg').value;
+
+  const rowVals = [...new Set(t.rows.map(r=>r[rowF]||''))].sort();
+  const colVals = colF ? [...new Set(t.rows.map(r=>r[colF]||''))].sort() : ['Arvo'];
+
+  const map = {};
+  rowVals.forEach(rv => { map[rv] = {}; colVals.forEach(cv => map[rv][cv] = []); });
+  t.rows.forEach(row => {
+    const rv = row[rowF]||'';
+    const cv = colF ? (row[colF]||'') : 'Arvo';
+    const raw = row[valF];
+    const num = parseFloat(raw);
+    if (!isNaN(num) && map[rv]) {
+      map[rv][cv] = map[rv][cv] || [];
+      map[rv][cv].push(num);
+    }
+  });
+
+  const getCellVal = (rv, cv) => {
+    const editKey = `${tname}\x00${rv}\x00${cv}\x00${valF}`;
+    if (pivotEdits[editKey] !== undefined) return pivotEdits[editKey];
+    
+    const arr = map[rv][cv];
+    if (!arr || !arr.length) return 0;
+    switch(agg) {
+      case 'sum': return arr.reduce((a,b)=>a+b,0);
+      case 'count': return arr.length;
+      case 'avg': return arr.reduce((a,b)=>a+b,0)/arr.length;
+      case 'min': return Math.min(...arr);
+      case 'max': return Math.max(...arr);
+    }
+    return 0;
+  };
+
+  let cellsToModify = [];
+  if (type === 'row') {
+    colVals.forEach(cv => {
+      cellsToModify.push({ rv: targetRv, cv: cv });
+    });
+  } else if (type === 'col') {
+    rowVals.forEach(rv => {
+      cellsToModify.push({ rv: rv, cv: targetCv });
+    });
+  } else if (type === 'grand') {
+    rowVals.forEach(rv => {
+      colVals.forEach(cv => {
+        cellsToModify.push({ rv: rv, cv: cv });
+      });
+    });
+  }
+
+  const currentVals = cellsToModify.map(c => getCellVal(c.rv, c.cv));
+  const sumOfCurrent = currentVals.reduce((a, b) => a + b, 0);
+
+  if (sumOfCurrent === 0) {
+    const equalPart = targetTotal / cellsToModify.length;
+    cellsToModify.forEach(c => {
+      const editKey = `${tname}\x00${c.rv}\x00${c.cv}\x00${valF}`;
+      pivotEdits[editKey] = equalPart;
+    });
+  } else {
+    const factor = targetTotal / sumOfCurrent;
+    cellsToModify.forEach((c, idx) => {
+      const editKey = `${tname}\x00${c.rv}\x00${c.cv}\x00${valF}`;
+      pivotEdits[editKey] = currentVals[idx] * factor;
+    });
+  }
+
+  savePivotEdits();
+  toast('Summa jaettu suhteellisesti jäsenille.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXPORT & CLEANUP
+// ═══════════════════════════════════════════════════════════
+function exportAll() {
+  const names = Object.keys(state.tables);
+  if (!names.length) { toast('Ei taulukoita vietäväksi', true); return; }
+  names.forEach(n => {
+    const t = state.tables[n];
+    const sep = ',';
+    const header = t.headers.join(sep);
+    const body = t.rows.map(r => t.headers.map(h => {
+      const v = String(r[h]??'');
+      return v.includes(sep)||v.includes('"')||v.includes('\n') ? `"${v.replace(/"/g,'""')}"` : v;
+    }).join(sep)).join('\n');
+    const csv = header+'\n'+body;
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = n+'.csv'; a.click();
+    URL.revokeObjectURL(url);
+  });
+  toast(`Viety ${names.length} tiedostoa`);
+}
+
+function clearAll() {
+  if (!confirm('Poistetaanko kaikki data?')) return;
+  state = {tables:{},joins:[],nodePos:{}};
+  pivotEdits = {};
+  saveState(); savePivotEdits();
+  renderTableCards(); renderGraph();
+  document.getElementById('pivot-area').innerHTML = '<div class="empty-msg">Tuo ensin CSV-tiedostoja ja valitse taulu</div>';
+  toast('Kaikki tyhjennetty');
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════
+let _toastTimer;
+function toast(msg, err=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.borderColor = err ? 'var(--danger)' : 'var(--neon3)';
+  el.style.color = err ? 'var(--danger)' : 'var(--neon3)';
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+function init() {
+  loadState();
+  renderTableCards();
+  const resizeSvg = () => {
+    const wrap = document.getElementById('graph-canvas-wrap');
+    if (!wrap) return;
+    const r = wrap.getBoundingClientRect();
+    const svg = document.getElementById('svg-layer');
+    svg.setAttribute('width', r.width*4);
+    svg.setAttribute('height', r.height*4);
+  };
+  resizeSvg();
+  window.addEventListener('resize', resizeSvg);
+
+  if (!Object.keys(state.tables).length) {
+    addDemoData();
+  }
+}
+
+function addDemoData() {
+  const sales = `Tuote,Alue,Myynti,Määrä
+Tuote A,Pohjoinen,1200,10
+Tuote B,Pohjoinen,850,7
+Tuote A,Etelä,1450,12
+Tuote C,Etelä,670,5
+Tuote B,Länsi,920,8
+Tuote C,Pohjoinen,540,4
+Tuote A,Länsi,1100,9
+Tuote B,Etelä,1300,11`;
+
+  const products = `Tuote,Kategoria,Hinta
+Tuote A,Elektroniikka,120
+Tuote B,Kodinkoneet,85
+Tuote C,Vaatetus,54`;
+
+  importCSV('Myynti', sales);
+  importCSV('Tuotteet', products);
+}
+
+init();
+</script>
+</body>
+</html>
